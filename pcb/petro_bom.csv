@@ -1,0 +1,53 @@
+Qty,Value,Description,Footprint,References
+1,Z84C0004PEC,"Z80 CPU 4 MHz, DIP-40",DIP-40_W15.24mm,U1
+1,4.000MHz,"crystal oscillator can, DIP-8 size, 5 V",Oscillator_DIP-8,X1
+1,27C256,"EPROM 32K x 8 (or AT28C256), DIP-28 600 mil",DIP-28_W15.24mm,U2
+1,ROM pin 1,,PinHeader_1x03_P2.54mm_Vertical,JP1
+1,ROM pin 27,,PinHeader_1x03_P2.54mm_Vertical,JP2
+1,62256,"SRAM 32K x 8, DIP-28 600 mil",DIP-28_W15.24mm,U3
+1,74HC139,,DIP-16_W7.62mm,U4
+1,74HC138,,DIP-16_W7.62mm,U5
+1,74HC540,,DIP-20_W7.62mm,U6
+1,74HC574,,DIP-20_W7.62mm,U7
+1,ATmega328P-PU,"AVR MCU, DIP-28 300 mil (program with ISP)",DIP-28_W7.62mm,U8
+1,16MHz,crystal HC-49,Crystal_HC49-4H_Vertical,Y1
+2,22pF,,C_Disc_D5.0mm_W2.5mm_P5.00mm,C1 C2
+14,100nF,,C_Disc_D5.0mm_W2.5mm_P5.00mm,C3 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22
+12,10k,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R1 R2 R50 R51 R52 R53 R54 R60 R61 R62 R63 R64
+1,ISP,,PinHeader_2x03_P2.54mm_Vertical,J2
+1,74HC154,"4-to-16 decoder, DIP-24 600 mil (e.g. CD74HC154E)",DIP-24_W15.24mm,U9
+2,74HC595,,DIP-16_W7.62mm,U10 U11
+2,ULN2803A,,DIP-18_W7.62mm,U12 U13
+16,68R,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R10 R11 R12 R13 R14 R15 R16 R17 R18 R19 R20 R21 R22 R23 R24 R25
+16,470R,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R30 R31 R32 R33 R34 R35 R36 R37 R38 R39 R40 R41 R42 R43 R44 R45
+16,BC327-25,PNP transistor TO-92,TO-92_Inline_Wide,Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8 Q9 Q10 Q11 Q12 Q13 Q14 Q15 Q16
+240,red 5mm,,LED_D5.0mm,D1..D240
+16,green 5mm,,LED_D5.0mm,D241 D242 D243 D244 D245 D246 D247 D248 D249 D250 D251 D252 D253 D254 D255 D256
+1,UP,,SW_PUSH-12mm,SW1
+5,330R,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R55 R56 R57 R58 R59
+4,yellow 3mm,,LED_D3.0mm,D270 D271 D272 D273
+1,UP ext,,PinHeader_1x03_P2.54mm_Vertical,J3
+1,DOWN,,SW_PUSH-12mm,SW2
+1,DOWN ext,,PinHeader_1x03_P2.54mm_Vertical,J4
+1,LEFT,,SW_PUSH-12mm,SW3
+1,LEFT ext,,PinHeader_1x03_P2.54mm_Vertical,J5
+1,RIGHT,,SW_PUSH-12mm,SW4
+1,RIGHT ext,,PinHeader_1x03_P2.54mm_Vertical,J6
+1,FIRE,,SW_PUSH-12mm,SW5
+1,red 3mm,,LED_D3.0mm,D274
+1,FIRE ext,,PinHeader_1x03_P2.54mm_Vertical,J7
+1,10uF,,CP_Radial_D5.0mm_P2.50mm,C4
+1,1N4148,,D_DO-35_SOD27_P7.62mm_Horizontal,D280
+1,RESET,,SW_PUSH_6mm,SW6
+1,100R,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R65
+1,piezo,"passive piezo transducer 12 mm, 7.6 mm pitch",Buzzer_12x9.5RM7.6,BZ1
+1,9V DC,,BarrelJack_Horizontal,J1
+1,1N5819,,D_DO-41_SOD81_P10.16mm_Horizontal,D281
+1,L7805CV,5 V regulator TO-220 + clip-on heatsink,TO-220-3_Vertical,U14
+1,470uF 25V,,CP_Radial_D10.0mm_P5.00mm,C5
+2,220uF 10V,,CP_Radial_D8.0mm_P3.50mm,C6 C7
+1,1k,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,R66
+1,green 3mm,,LED_D3.0mm,D282
+
+,Sockets,"DIP sockets recommended: 1x40, 3x28 (600 mil), 1x28 (300 mil), 1x24 (600 mil), 2x20, 2x18, 4x16",,
+,Jumpers,2x jumper caps for JP1/JP2,,

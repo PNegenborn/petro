@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PETRO - Z80 16x16 LED game board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --amber: #ffb43a; --amber-dim: #a8741c; --bg: #0c0b09; --panel: #15120d; --line: #3a2f1c; --red: #ff5a4a; --green: #6dff7a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 30% 40%, #2a2219 0%, #120f0b 60%, #070605 100%); color: var(--amber); font-family: "Courier New", Consolas, monospace; overflow: hidden; }
+  #app { display: flex; height: 100vh; }
+  #stage { flex: 1 1 auto; min-width: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; position: relative; }
+  #boardwrap { flex: 1 1 auto; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #board { outline: none; cursor: pointer; touch-action: none; }
+  .hint { font-size: 12px; color: #8b7a5a; margin-top: 6px; text-align: center; }
+  .hint b { color: #c9a463; }
+  #splitter { flex: 0 0 8px; cursor: col-resize; background: linear-gradient(90deg, #0c0b09, #2a2214 40%, #3a2f1c 50%, #2a2214 60%, #0c0b09); position: relative; touch-action: none; }
+  #splitter::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 40px; margin-top: -20px;
+    background: repeating-linear-gradient(0deg, #8a6a30 0 2px, transparent 2px 5px); border-radius: 2px; opacity: .7; }
+  #splitter:hover, #splitter.drag { background: linear-gradient(90deg, #0c0b09, #5a4724 40%, #ffb43a 50%, #5a4724 60%, #0c0b09); }
+  body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
+  #panel { width: 540px; flex: 0 0 540px; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 2px solid var(--line); box-shadow: -8px 0 30px rgba(0,0,0,.5); }
+  header { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 3px; text-shadow: 0 0 8px rgba(255,180,58,.5); }
+  header small { color: var(--amber-dim); letter-spacing: 1px; }
+  .toolbar { display: flex; gap: 6px; padding: 8px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  button, select { background: #241d12; color: var(--amber); border: 1px solid #5a4724; font: bold 12px "Courier New", monospace; padding: 6px 10px; cursor: pointer; border-radius: 3px; }
+  button:hover, select:hover { background: #33291a; border-color: var(--amber-dim); }
+  button.burn { background: #4a1d0e; border-color: #b0452a; color: #ffd2a0; }
+  button.burn:hover { background: #63260f; }
+  button.on { background: #5a4310; border-color: var(--amber); color: #fff3d0; box-shadow: 0 0 8px rgba(255,180,58,.5); }
+  select { max-width: 210px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs button { border: none; border-right: 1px solid var(--line); border-radius: 0; background: transparent; padding: 8px 14px; color: var(--amber-dim); }
+  .tabs button.on { color: var(--amber); background: #211a10; box-shadow: inset 0 -2px 0 var(--amber); }
+  .pane { flex: 1 1 auto; display: none; min-height: 0; overflow: auto; }
+  .pane.on { display: flex; }
+  .editor { display: flex; flex: 1; min-height: 0; background: #0f0c08; }
+  #gutter { margin: 0; padding: 10px 6px 10px 8px; text-align: right; color: #5f4a26; background: #120e09; border-right: 1px solid #2a2214; overflow: hidden; font: 13px/18px "Courier New", monospace; user-select: none; min-width: 44px; }
+  #src { flex: 1; resize: none; border: none; outline: none; background: transparent; color: #ffc766; font: 13px/18px "Courier New", monospace; padding: 10px; white-space: pre; overflow: auto; tab-size: 2; caret-color: #fff; text-shadow: 0 0 2px rgba(255,180,58,.35); }
+  #src::selection { background: #5a4520; }
+  pre.out { margin: 0; padding: 10px; font: 12px/16px "Courier New", monospace; color: #e8b25a; white-space: pre; flex: 1; }
+  #pane-man { display: none; }
+  #pane-man.on { display: block; }
+  .man { padding: 6px 18px 30px; color: #e8c890; font: 13px/1.5 "Courier New", monospace; }
+  .man h2 { color: var(--amber); font-size: 15px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; margin-top: 20px; letter-spacing: 1px; }
+  .man code, .man pre { color: #ffd890; background: #0f0c08; }
+  .man pre { padding: 8px 10px; border-left: 2px solid var(--amber-dim); overflow: auto; }
+  .man table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .man td { border-bottom: 1px solid #2a2214; padding: 4px 6px; vertical-align: top; }
+  .man td:first-child { color: #ffd890; white-space: nowrap; }
+  #status { border-top: 1px solid var(--line); padding: 8px 14px; font-size: 12px; min-height: 36px; color: #c99c50; display: flex; justify-content: space-between; gap: 10px; }
+  #status .err { color: var(--red); }
+  #status .ok { color: var(--green); }
+  #meter { color: #8b7a5a; white-space: nowrap; }
+  @media (max-width: 1100px) {
+    html, body { overflow: auto; }
+    #app { flex-direction: column; height: auto; }
+    #stage { height: 92vh; }
+    #panel { width: 100% !important; flex-basis: auto !important; height: 90vh; }
+    #splitter { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="boardwrap"><canvas id="board" tabindex="0"></canvas></div>
+    <div class="hint"><b>Arrow keys</b> / WASD move &nbsp;·&nbsp; <b>Space</b>, Z or Ctrl = fire &nbsp;·&nbsp; or click the buttons &nbsp;·&nbsp; click RESET on the board to reboot</div>
+  </div>
+  <div id="splitter" title="Drag to make the board or the editor wider. Double-click: back to normal."></div>
+  <div id="panel">
+    <header>
+      <h1>PETRO DEVELOPMENT STATION</h1>
+      <small>Z80 MACRO COMPILER v1.1 · 27C256 EPROM BURNER<br>(c) 2026 Peter Negenborn &amp; Robin van den IJssel</small>
+    </header>
+    <div class="toolbar">
+      <select id="examples" title="Example programs"></select>
+      <button id="new" title="Clear the editor and start a new program">NEW</button>
+      <button class="burn" id="burn" title="Compile, erase and burn the EPROM, then run (Ctrl+Enter)">&#9889; BURN &amp; RUN</button>
+      <button id="reset" title="Reset the Z80">RESET</button>
+      <button id="turbo" title="Run the Z80 as fast as this computer can (sound off)">TURBO</button>
+      <button id="save" title="Save the source as a text file">SAVE</button>
+      <button id="load" title="Load a source file">LOAD</button>
+      <button id="bin" title="Download the 32K EPROM image for a real 27C256 / AT28C256">EPROM .BIN</button>
+      <input type="file" id="file" accept=".txt,.petro,.ptr" hidden>
+    </div>
+    <div class="tabs">
+      <button data-tab="src" class="on">SOURCE</button>
+      <button data-tab="asm">Z80 LISTING</button>
+      <button data-tab="rom">EPROM HEX</button>
+      <button data-tab="man">MANUAL</button>
+    </div>
+    <div class="pane on" id="pane-src"><div class="editor"><pre id="gutter"></pre><textarea id="src" spellcheck="false" autocomplete="off"></textarea></div></div>
+    <div class="pane" id="pane-asm"><pre class="out" id="asmout"></pre></div>
+    <div class="pane" id="pane-rom"><pre class="out" id="romout"></pre></div>
+    <div class="pane" id="pane-man"><div class="man">
+      <h2>THE BOARD</h2>
+      <p>A Z80 at 4 MHz drives 256 LEDs: rows 0-14 are red, row 15 (the bottom) is green.
+      Every LED has its own brightness byte in RAM at <code>8000h + y*16 + x</code>: 0 is off, 255 is full.
+      Five lit push buttons: UP, DOWN, LEFT, RIGHT and FIRE. Their lamps are wired to the switch, so they light up while pressed.
+      An ATmega328 LED controller does the multiplexing and PWM (64 gamma corrected levels), makes the sound and gives the Z80 its 50 Hz interrupt.
+      In that interrupt the firmware sends the 256 brightness bytes and a tone byte to the controller.</p>
+      <p>Your program is compiled to Z80 assembly, assembled together with the firmware and burned into the 27C256 EPROM.
+      Check the <b>Z80 LISTING</b> tab to see what every line turned into.</p>
+
+      <h2>BASICS</h2>
+      <table>
+        <tr><td>; text</td><td>comment</td></tr>
+        <tr><td>var a, b, list[8]</td><td>byte variables and byte arrays (1..256 elements), all start at 0. Names: letters, digits and _, upper/lower case is the same</td></tr>
+        <tr><td>const MAX = 10</td><td>named number</td></tr>
+        <tr><td>name:</td><td>label to jump to</td></tr>
+        <tr><td>a = b</td><td>assignment. Values: numbers, variables, consts, <code>list[i]</code> (index is a number or a variable), <code>'A'</code>, <code>$FF</code>, <code>0xFF</code>, <code>%1010</code></td></tr>
+        <tr><td>a = b + c</td><td>one operator per line: <code>+ - * / % &amp; | ^ &lt;&lt; &gt;&gt;</code></td></tr>
+        <tr><td>bytes</td><td>every value is 0..255 and wraps around: 255 + 1 = 0, 0 - 1 = 255, so <code>-1</code> is 255. Dividing by 0 gives 255. Bigger numbers: use two variables, e.g. hundreds and the rest (see the score in Breakout)</td></tr>
+        <tr><td>a = key(FIRE)</td><td>1 while the key is pressed. Keys: UP DOWN LEFT RIGHT FIRE ANY</td></tr>
+        <tr><td>a = rnd(16)</td><td>random number 0..15 (<code>rnd(0)</code> = 0..255)</td></tr>
+        <tr><td>a = getled(x,y)</td><td>read back the brightness of a led</td></tr>
+        <tr><td>a = sin(x) / cos(x)</td><td>sine and cosine: x = 0..255 is one full circle, the result is 1..255 with 128 in the middle</td></tr>
+        <tr><td>data name = 1,2,3</td><td>a fixed table in the EPROM, read it as <code>name[i]</code>. Several <code>data</code> lines with the same name are joined (max 256 values). Read only</td></tr>
+      </table>
+
+      <h2>FLOW</h2>
+      <table>
+        <tr><td>goto label</td><td>jump (also <code>jmp</code>)</td></tr>
+        <tr><td>if a &lt; 5 goto label</td><td>compare: <code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code> (unsigned)</td></tr>
+        <tr><td>if key(LEFT) goto label</td><td>key test, also <code>if not key(LEFT) ...</code></td></tr>
+        <tr><td>if a &gt; 0 then a = a - 1</td><td>one statement after <code>then</code>; may be another <code>if</code></td></tr>
+        <tr><td>for i = 0 to 15 ... next</td><td>loop, counting up by 1. Skipped when the start is bigger than the end. <code>next i</code> is allowed too. Loops can be nested</td></tr>
+        <tr><td>call label / ret</td><td>subroutine (also <code>gosub</code> / <code>return</code>)</td></tr>
+        <tr><td>stop</td><td>halt the program (also <code>end</code>)</td></tr>
+      </table>
+
+      <h2>THE ORIGINAL LOW LEVEL MACROS</h2>
+      <table>
+        <tr><td>cmp a,b</td><td>compare (Z80 CP): sets the zero and carry flag</td></tr>
+        <tr><td>jz / jnz label</td><td>jump if equal / not equal</td></tr>
+        <tr><td>jc / jnc label</td><td>jump if a &lt; b / a &gt;= b</td></tr>
+        <tr><td>asm LD A,5</td><td>raw Z80 instruction. Variables are called <code>v_name</code>, labels <code>u_name</code></td></tr>
+      </table>
+
+      <h2>DISPLAY, SOUND, TIME</h2>
+      <table>
+        <tr><td>led x,y,v</td><td>set led (x,y) to brightness v. Outside 0..15 is ignored</td></tr>
+        <tr><td>clear / fill v</td><td>all leds off / all leds to v</td></tr>
+        <tr><td>decay n</td><td>all leds n steps darker: free fading trails</td></tr>
+        <tr><td>frame [n]</td><td>wait for the next 50 Hz tick (or n ticks, also <code>wait n</code>). The display is updated once per tick</td></tr>
+        <tr><td>waitkey [FIRE]</td><td>wait for a new key press (a key that is still held down is first released). Without a name: any key</td></tr>
+        <tr><td>scroll "TEXT", a, "MORE"</td><td>scrolling text on rows 4-10, numbers are printed in decimal. At most 38 characters; small letters are shown as capitals.
+          Characters: A-Z 0-9 space and <code>! " # $ % &amp; ' ( ) * + , - . / : ; &lt; = &gt; ? @ [ \ ] ^ _</code></td></tr>
+        <tr><td>scroll "PRESS FIRE" until FIRE</td><td>repeat the text until the key is pressed</td></tr>
+        <tr><td>textspeed n</td><td>frames per pixel for scrolling (default 2)</td></tr>
+        <tr><td>effect boxout / boxin</td><td>growing or shrinking square from the centre, getting brighter each pass</td></tr>
+        <tr><td>burst x,y</td><td>small explosion</td></tr>
+        <tr><td>beep pitch,frames</td><td>tone, pitch 1..255 (higher = higher note). Without frames: 5 frames. 0 frames = endless, <code>beep 0,0</code> = silence.
+          The program does not wait for the tone</td></tr>
+      </table>
+      <p><code>scroll</code>, <code>effect</code>, <code>burst</code> and <code>waitkey</code> pause the program until they are finished.</p>
+
+      <h2>SPECIAL EFFECTS</h2>
+      <table>
+        <tr><td>store</td><td>copy the screen into the picture buffer</td></tr>
+        <tr><td>turn angle,size</td><td>draw the stored picture rotated and zoomed, around the centre. Angle 0..255 = full circle,
+          size 64 = normal, 128 = twice as big, 32 = half. Black pixels are see-through, so <code>clear</code> first</td></tr>
+        <tr><td>tile angle,size</td><td>the same, but the picture repeats endlessly over the whole screen (rotozoomer)</td></tr>
+        <tr><td>flames n</td><td>one step of fire: every red led becomes the average of the leds below it, minus n. Feed it from the green row</td></tr>
+        <tr><td>shift UP</td><td>move the whole screen one led (UP, DOWN, LEFT, RIGHT); the new row or column is dark</td></tr>
+      </table>
+      <p><code>turn</code>, <code>tile</code> and <code>flames</code> are fast enough for 50 times a second. See the demos for examples.</p>
+
+      <h2>EXAMPLE</h2>
+<pre>var x
+start:
+  x = 0
+move:
+  clear
+  led x,15,255        ; green player
+  frame 5
+  if x &lt; 15 then x = x + 1
+  if not key(FIRE) goto move
+  burst x,7
+  goto start</pre>
+
+      <h2>MEMORY MAP</h2>
+<pre>0000-7FFF  EPROM 27C256 (firmware + your program)
+8000-80FF  LED brightness RAM
+8100-82FF  firmware variables
+8300-83FF  picture buffer (store, turn, tile)
+8400-9EFF  your variables
+A000       stack top
+IN  00h    keys  b0 UP b1 DOWN b2 LEFT b3 RIGHT b4 FIRE
+OUT 02h    byte to the LED controller (257 per frame)
+OUT 03h    start of frame
+tone       f = 31250 / (256 - n) Hz, sent as byte 256</pre>
+      <h2>Z80 TEST</h2>
+      <p>The example <b>Z80 test (ZEXDOC)</b> runs Frank D. Cringle's famous instruction exerciser: 67 groups of instructions,
+      each checked with a checksum. Leds in rows 11-15 show the progress: dim = running, bright = OK, very dim = ERROR.
+      On a real PETRO it takes almost 4 hours (a good burn-in test). Here, press <b>TURBO</b>.</p>
+
+      <h2>REAL HARDWARE</h2>
+      <p>The <code>pcb</code> folder holds the KiCad design of the real PETRO board. Use <b>EPROM .BIN</b> to download the 32K image
+      of the current program and burn it into a 27C256 (or an AT28C256 EEPROM, jumpers JP1/JP2 on 2-3).</p>
+    </div></div>
+    <div id="status"><span id="msg">Ready.</span><span id="meter"></span></div>
+  </div>
+</div>
+
+<script src="z80.js"></script>
+<script src="asm.js"></script>
+<script src="firmware.js"></script>
+<script src="compiler.js"></script>
+<script src="machine.js"></script>
+<script src="games.js"></script>
+<script src="board.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const machine = new PetroMachine();
+  const view = new PetroBoard.BoardView($('board'));
+  const src = $('src'), gutter = $('gutter');
+  let power = false, running = false, kbKeys = 0, ptrKeys = 0, build = null;
+
+  // ---------------- sound ----------------
+  let actx = null, osc = null, gain = null;
+  function audio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      osc = actx.createOscillator(); osc.type = 'square';
+      const filt = actx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 3500;
+      gain = actx.createGain(); gain.gain.value = 0;
+      osc.connect(filt); filt.connect(gain); gain.connect(actx.destination); osc.start();
+    } catch (e) { actx = null; }
+  }
+  let turbo = false, turboX = 0;
+  machine.onTone = v => {
+    if (!actx) return;
+    if (turbo) v = 0;
+    const t = actx.currentTime;
+    if (v === 0) gain.gain.setTargetAtTime(0, t, 0.005);
+    else { osc.frequency.setValueAtTime(31250 / (256 - v), t); gain.gain.setTargetAtTime(0.045, t, 0.003); }
+  };
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, audio, { capture: true }));
+
+  // ---------------- examples / editor ----------------
+  const ex = $('examples');
+  Object.keys(PetroGames).forEach(n => { const o = document.createElement('option'); o.textContent = n; ex.appendChild(o); });
+  const o = document.createElement('option'); o.textContent = '(your own program)'; o.value = '__own'; ex.appendChild(o);
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function fetchStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function setSource(text) { src.value = text; updateGutter(); }
+  function updateGutter() {
+    const n = src.value.split('\n').length; let s = '';
+    for (let i = 1; i <= n; i++) s += i + '\n';
+    gutter.textContent = s; gutter.scrollTop = src.scrollTop;
+  }
+  src.addEventListener('input', () => { updateGutter(); store('petro.src', src.value); ex.value = '__own'; });
+  src.addEventListener('scroll', () => { gutter.scrollTop = src.scrollTop; });
+  src.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = src.selectionStart, en = src.selectionEnd;
+      src.value = src.value.slice(0, s) + '  ' + src.value.slice(en);
+      src.selectionStart = src.selectionEnd = s + 2; src.dispatchEvent(new Event('input'));
+    }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); burn(); }
+  });
+  ex.addEventListener('change', () => {
+    if (ex.value === '__own') { const s = fetchStore('petro.src'); if (s) setSource(s); return; }
+    setSource(PetroGames[ex.value]); store('petro.src', src.value); burn();
+  });
+  const saved = fetchStore('petro.src');
+  if (saved && !Object.values(PetroGames).includes(saved)) { setSource(saved); ex.value = '__own'; }
+  else setSource(PetroGames[ex.options[0].text]);
+
+  $('save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([src.value], { type: 'text/plain' }));
+    a.download = 'program.petro.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('new').onclick = () => {
+    if (src.value.trim() && !confirm('Clear the editor? The current text is not saved as a file.')) return;
+    setSource(''); store('petro.src', ''); ex.value = '__own';
+    document.querySelector('.tabs button[data-tab=src]').click(); src.focus();
+    msg('Empty editor. The EPROM still holds the last program until you burn a new one.');
+  };
+  $('load').onclick = () => $('file').click();
+  $('bin').onclick = () => {
+    if (!build) { msg('Burn a program first.', 'err'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([build.rom.slice(0, 0x8000)], { type: 'application/octet-stream' }));
+    const name = (ex.value === '__own' ? 'program' : ex.value.split(' ')[0].toLowerCase()) + '_27c256.bin';
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    msg('EPROM image saved as ' + name + ' (32768 bytes). Burn it with your EPROM programmer.', 'ok');
+  };
+  $('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { setSource(t); store('petro.src', t); ex.value = '__own'; burn(); });
+    e.target.value = '';
+  };
+
+  // ---------------- tabs ----------------
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
+    if (b.dataset.tab === 'asm') scrollListing();
+  });
+
+  // ---------------- status ----------------
+  function msg(html, cls) { $('msg').innerHTML = cls ? '<span class="' + cls + '">' + html + '</span>' : html; }
+  function esc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+
+  function selectLine(n) {
+    const lines = src.value.split('\n'); let p = 0;
+    for (let i = 0; i < n - 1 && i < lines.length; i++) p += lines[i].length + 1;
+    document.querySelector('.tabs button[data-tab=src]').click();
+    src.focus(); src.setSelectionRange(p, p + (lines[n - 1] || '').length);
+    src.scrollTop = Math.max(0, (n - 6) * 18);
+  }
+
+  function hexDump(rom, size) {
+    const out = []; const H = PetroAsm.hex;
+    for (let a = 0; a < size; a += 16) {
+      let h = '', t = '';
+      for (let i = 0; i < 16; i++) {
+        const v = rom[a + i]; h += H(v, 2) + (i === 7 ? '  ' : ' ');
+        t += v >= 32 && v < 127 ? String.fromCharCode(v) : '.';
+      }
+      out.push(H(a, 4) + ':  ' + h + ' ' + t);
+    }
+    return out.join('\n');
+  }
+  function scrollListing() {
+    const pre = $('asmout'); const i = pre.textContent.indexOf('user_main:');
+    if (i < 0) return;
+    const line = pre.textContent.slice(0, i).split('\n').length - 1;
+    pre.parentElement.scrollTop = line * 16 - 8;
+  }
+
+  // ---------------- burn ----------------
+  let burnTimer = null;
+  function burn() {
+    let b;
+    try { b = PetroCompiler.build(src.value); }
+    catch (e) {
+      if (e instanceof PetroCompiler.CompileError) {
+        if (e.line) { msg('ERROR line ' + e.line + ': ' + esc(e.message), 'err'); selectLine(e.line); }
+        else msg('ERROR: ' + esc(e.message), 'err');
+        return;
+      }
+      msg('INTERNAL ERROR: ' + esc(e.message), 'err'); console.error(e); return;
+    }
+    build = b;
+    $('asmout').textContent = PetroAsm.formatListing(b.listing);
+    $('romout').textContent = hexDump(b.rom, b.size);
+    running = false; power = false; machine.out(1, 0);
+    clearTimeout(burnTimer);
+    let t0 = performance.now();
+    msg('Erasing EPROM under UV light...');
+    const uvAnim = () => {
+      const el = performance.now() - t0;
+      if (el < 900) { view.uv = 0.6 + 0.4 * Math.sin(el / 40); requestAnimationFrame(uvAnim); }
+      else {
+        view.uv = 0;
+        msg('Programming ' + b.size + ' bytes...');
+        burnTimer = setTimeout(() => {
+          machine.burn(b.rom); machine.reset(true); power = true; running = true;
+          msg('&#10004; Burned ' + b.size + ' bytes (' + (b.size / 327.68).toFixed(1) + '% of 27C256), ' + b.varBytes + ' bytes of variables. Running.', 'ok');
+          $('board').focus();
+        }, 450);
+      }
+    };
+    uvAnim();
+  }
+  $('burn').onclick = burn;
+  $('turbo').onclick = () => {
+    turbo = !turbo; $('turbo').classList.toggle('on', turbo);
+    machine.onTone(turbo ? 0 : machine.tone);
+    msg(turbo ? 'TURBO: the Z80 runs as fast as this computer can. Sound is off.' : 'Normal speed: 4 MHz, 50 frames per second.');
+  };
+  $('reset').onclick = () => { if (build) { machine.reset(false); power = true; running = true; msg('Z80 reset.'); $('board').focus(); } };
+
+  // ---------------- input ----------------
+  const KEYMAP = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, KeyA: 4, ArrowRight: 8, KeyD: 8,
+    Space: 16, KeyZ: 16, KeyX: 16, ControlLeft: 16, ControlRight: 16, Enter: 16 };
+  const editing = () => document.activeElement === src || document.activeElement === ex;
+  window.addEventListener('keydown', e => {
+    if (editing()) return;
+    const b = KEYMAP[e.code]; if (b) { kbKeys |= b; e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { const b = KEYMAP[e.code]; if (b) kbKeys &= ~b; });
+  window.addEventListener('blur', () => { kbKeys = 0; ptrKeys = 0; });
+  const cv = $('board'); const ptrs = new Map();
+  cv.addEventListener('pointerdown', e => {
+    cv.focus(); const h = view.hit(e.clientX, e.clientY); if (!h) return;
+    cv.setPointerCapture(e.pointerId);
+    if (h.key) { ptrs.set(e.pointerId, h.key); recompute(); }
+    if (h.reset) { view.resetDown = true; ptrs.set(e.pointerId, 'reset'); }
+    e.preventDefault();
+  });
+  const up = e => {
+    const v = ptrs.get(e.pointerId); if (v === undefined) return;
+    ptrs.delete(e.pointerId);
+    if (v === 'reset') { view.resetDown = false; if (build) { machine.reset(false); power = true; running = true; msg('Z80 reset.'); } }
+    recompute();
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  function recompute() { ptrKeys = 0; for (const v of ptrs.values()) if (typeof v === 'number') ptrKeys |= v; }
+
+  // ---------------- resizable split between board and panel ----------------
+  const panel = $('panel'), splitter = $('splitter');
+  let resizeQueued = false;
+  function scheduleResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; view.resize(); });
+  }
+  const PANEL_DEFAULT = 540, PANEL_MIN = 320, BOARD_MIN = 320;
+  function setPanelWidth(w, save) {
+    const max = Math.max(PANEL_MIN, window.innerWidth - BOARD_MIN - 8);
+    w = Math.round(Math.min(max, Math.max(PANEL_MIN, w)));
+    panel.style.width = w + 'px'; panel.style.flexBasis = w + 'px';
+    scheduleResize();
+    if (save) store('petro.panel', String(w));
+  }
+  const savedW = parseInt(fetchStore('petro.panel'), 10);
+  if (savedW) setPanelWidth(savedW, false);
+  let dragging = false;
+  splitter.addEventListener('pointerdown', e => {
+    dragging = true; splitter.setPointerCapture(e.pointerId);
+    splitter.classList.add('drag'); document.body.classList.add('resizing'); e.preventDefault();
+  });
+  splitter.addEventListener('pointermove', e => {
+    if (dragging) setPanelWidth(window.innerWidth - e.clientX - 4, false);
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false; splitter.classList.remove('drag'); document.body.classList.remove('resizing');
+    setPanelWidth(panel.getBoundingClientRect().width, true);
+  };
+  splitter.addEventListener('pointerup', endDrag);
+  splitter.addEventListener('pointercancel', endDrag);
+  splitter.addEventListener('dblclick', () => setPanelWidth(PANEL_DEFAULT, true));
+
+  // ---------------- main loop ----------------
+  let last = performance.now(), acc = 0;
+  function loop(now) {
+    acc += Math.min(100, now - last); last = now;
+    machine.keys = kbKeys | ptrKeys;
+    let n = 0;
+    if (turbo && running) {
+      const t0 = performance.now();
+      do { machine.runFrame(); n++; } while (performance.now() - t0 < 14);
+      turboX = turboX * 0.9 + 0.1 * (n * 60 / 50);
+      acc = 0;
+    } else {
+      while (acc >= 20 && n < 4) { if (running) machine.runFrame(); acc -= 20; n++; }
+      if (n === 4) acc = 0;
+    }
+    view.render(machine.display, machine.keys, machine.tone, power);
+    if (running) $('meter').textContent = (turbo ? 'TURBO x' + Math.round(turboX) + '  ' : '') + 'PC ' + PetroAsm.hex(machine.cpu.pc, 4) + '  CPU ' + String(Math.round(machine.load * 100)).padStart(3) + '%';
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => {
+    const w = parseInt(panel.style.width, 10);
+    if (w && window.innerWidth > 1100) setPanelWidth(w, false); else view.resize();
+  });
+
+  burn();
+})();
+</script>
+</body>
+</html>
